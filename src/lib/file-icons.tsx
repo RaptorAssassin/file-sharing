@@ -1,8 +1,8 @@
 import {
   AudioLinesIcon,
   CodeIcon,
-  File,
   FileIcon,
+  FolderArchiveIcon,
   ImageIcon,
   RectangleHorizontalPlayIcon,
   type LucideIcon,
@@ -15,6 +15,7 @@ function mapFileTypes(fileTypes: readonly string[], icon: LucideIcon) {
 }
 
 export const FILE_ICONS: Record<string, LucideIcon> = {
+  // Images
   ...mapFileTypes(
     [
       "png",
@@ -32,14 +33,17 @@ export const FILE_ICONS: Record<string, LucideIcon> = {
     ],
     ImageIcon,
   ),
+  // Audio Files
   ...mapFileTypes(
     ["mp3", "wav", "m4a", "aac", "ogg", "oga", "opus", "flac"],
     AudioLinesIcon,
   ),
+  // Videos
   ...mapFileTypes(
     ["mp4", "mov", "webm", "mkv", "avi"],
     RectangleHorizontalPlayIcon,
   ),
+  // Code Files
   ...mapFileTypes(
     [
       "html",
@@ -113,5 +117,17 @@ export const FILE_ICONS: Record<string, LucideIcon> = {
     ],
     CodeIcon,
   ),
+  // Other
+  zip: FolderArchiveIcon,
   default: FileIcon,
+}
+
+export function getFileIcon(filename: string): LucideIcon {
+  const dotIndex = filename.lastIndexOf(".")
+  const extension =
+    dotIndex >= 0 && dotIndex < filename.length - 1
+      ? filename.slice(dotIndex + 1).toLowerCase()
+      : ""
+
+  return FILE_ICONS[extension] ?? FILE_ICONS.default
 }

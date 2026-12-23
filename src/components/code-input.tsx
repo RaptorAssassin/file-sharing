@@ -4,24 +4,42 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ClipboardIcon } from "lucide-react"
 import { REGEXP_ONLY_DIGITS } from "input-otp"
+import { toast } from "sonner"
 import { Button } from "./ui/button"
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "./ui/input-otp"
+import { createClient } from "../../utils/supabase/client"
 
 export const CODE_LENGTH = 4
 
 export function CodeInput() {
   const router = useRouter()
   const [code, setCode] = useState("")
+  const [codeInvalid, setCodeInvalid] = useState(false)
 
-  function handleCodeSubmit(submittedCode: string) {
-    // TODO: Validate the code here. If it is invalid, show an error instead
-    // of navigating (for example, shake the input or make it red).
+  async function handleCodeSubmit(submittedCode: string) {
+    const supabase = createClient()
+    const { data, error } = await supabase
+      .from("shares")
+      .select("id")
+      .eq("code", submittedCode)
+      .maybeSingle()
+
+    if (error || !data) {
+      setCodeInvalid(true)
+      toast.error("Invalid code", {
+        description: "Check the code and try again.",
+      })
+      return
+    }
+
+    setCodeInvalid(false)
     router.push(`/${submittedCode}`)
   }
 
   function updateCode(nextCode: string) {
     const digits = nextCode.replace(/\D/g, "").slice(0, CODE_LENGTH)
     setCode(digits)
+    setCodeInvalid(false)
 
     if (digits.length === CODE_LENGTH) {
       handleCodeSubmit(digits)
@@ -47,10 +65,15 @@ export function CodeInput() {
           pattern={REGEXP_ONLY_DIGITS}
           value={code}
           onChange={updateCode}
+          aria-invalid={codeInvalid}
         >
           <InputOTPGroup>
             {Array.from({ length: CODE_LENGTH }, (_, index) => (
-              <InputOTPSlot key={index} index={index} />
+              <InputOTPSlot
+                key={index}
+                index={index}
+                aria-invalid={codeInvalid}
+              />
             ))}
           </InputOTPGroup>
         </InputOTP>

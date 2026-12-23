@@ -1,5 +1,3 @@
-"use client"
-
 import { CodeInput } from "@/components/code-input"
 import { FileUploadField } from "@/components/file-upload-field"
 
