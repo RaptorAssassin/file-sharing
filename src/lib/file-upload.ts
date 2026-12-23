@@ -1,0 +1,97 @@
+"use server"
+
+import { randomInt } from "node:crypto"
+import { cookies } from "next/headers"
+import { createClient } from "../../utils/supabase/server"
+
+const DEFAULT_CODE_LENGTH = 4
+const DEFAULT_EXPIRY_HOURS = 24
+const MAX_CODE_ATTEMPTS = 10
+
+function generateCode(
+  length = Number(process.env.CODE_LENGTH) || DEFAULT_CODE_LENGTH,
+) {
+  return randomInt(0, 10 ** length)
+    .toString()
+    .padStart(length, "0")
+}
+
+async function generateShare() {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+  const expiryHours =
+    Number(process.env.FILE_EXPIRY_HOURS) || DEFAULT_EXPIRY_HOURS
+  const expiresAt = new Date(
+    Date.now() + expiryHours * 60 * 60 * 1000,
+  ).toISOString()
+
+  for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
+    const { data: share, error } = await supabase
+      .from("shares")
+      .insert({
+        code: generateCode(),
+        expires_at: expiresAt,
+      })
+      .select()
+      .single()
+
+    if (!error) return share
+    if (error.code !== "23505") throw error
+  }
+
+  throw new Error("Could not allocate a unique share code")
+}
+
+export async function handleUpload(files: File[]) {
+  console.log(
+    "Upload triggered:",
+    files.map((file) => file.name),
+  )
+  // Create a new share row in the shares table
+
+  const share = await generateShare()
+
+  // TODO: Upload each file, then insert a row in the files table with:
+  // { share_id, cdn_id, url, file_name, mime_type, size_bytes }
+
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+
+  for (const file of files) {
+    const { id: cdn_id, url } = await uploadToCDN(file)
+
+    const { error } = await supabase.from("files").insert({
+      share_id: share.id,
+      cdn_id,
+      url,
+      file_name: file.name,
+      mime_type: file.type,
+      size_bytes: file.size,
+    })
+
+    if (error) throw error
+  }
+}
+
+async function uploadToCDN(file: File): Promise<{ id: string; url: string }> {
+  try {
+    const formData = new FormData()
+    formData.append("file", file)
+
+    const response = await fetch(
+      `${process.env.HACKCLUB_CDN_BASE_URL}/upload`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.HACKCLUB_CDN_API_KEY}`,
+        },
+        body: formData,
+      },
+    )
+
+    const { id, url } = await response.json()
+    return { id, url }
+  } catch (error) {
+    throw error
+  }
+}
