@@ -11,6 +11,24 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
+## Environment variables
+
+Copy `.env.example` to `.env` and fill in the Supabase and Cloudflare R2 values.
+
+`CODE_LENGTH` sets how many digits share codes have (1-10, default 4). The receive input and code generation both use this value. Valid values are whole numbers in that range; anything else falls back to 4.
+
+## Cloudflare R2 storage
+
+Files upload directly from the browser to a public Cloudflare R2 bucket using short-lived presigned PUT URLs. Server Actions only create presigned URLs and share rows, so uploads are not limited by Vercel's 4.5 MB Function request body limit.
+
+1. Create an R2 bucket (for example `file-sharing`).
+2. Enable public access on the bucket using a custom domain (recommended) or the development `r2.dev` URL, and set `R2_PUBLIC_URL` to that base URL.
+3. Add a bucket CORS policy allowing `GET`, `HEAD`, and `PUT` from `http://localhost:3000` and your deployed app origin, with `Content-Type` in `AllowedHeaders`.
+4. Create an R2 API token with **Object Read & Write** access scoped to the bucket, then set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY` in `.env`.
+5. Optionally add an R2 object lifecycle rule to delete objects under `shares/` after the share expiry window. Expired shares are hidden in Supabase but their R2 objects are not deleted automatically.
+
+Uploads are limited to 20 files and 100 MB total per share.
+
 ## Scripts
 
 | Command         | Description                               |

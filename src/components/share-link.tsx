@@ -43,7 +43,7 @@ export function ShareLink({ url }: ShareLinkProps) {
         Share link
       </span>
       <div className="flex min-w-0 items-center gap-2">
-        <div className="flex h-8 min-w-0 flex-1 items-center rounded-lg border bg-muted/40 px-3 font-mono text-xs text-muted-foreground">
+        <div className="flex h-9 min-w-0 flex-1 items-center rounded-lg border bg-muted/40 px-3 font-mono text-xs text-muted-foreground sm:text-sm">
           <span className="block truncate" title={url}>
             {url}
           </span>
@@ -52,6 +52,7 @@ export function ShareLink({ url }: ShareLinkProps) {
           type="button"
           onClick={shareCurrentUrl}
           variant="outline"
+          size="lg"
           className="shrink-0"
           aria-label="Share link"
           disabled={!url}

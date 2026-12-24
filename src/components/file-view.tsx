@@ -53,48 +53,63 @@ export function FileView({ files }: FileViewProps) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      {files.map((file) => {
-        const Icon = getFileIcon(file.file_name ?? "")
+    <div className="flex flex-col gap-3">
+      {files.length === 0 ? (
+        <p className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
+          No files in this share.
+        </p>
+      ) : (
+        files.map((file) => {
+          const Icon = getFileIcon(file.file_name ?? "")
 
-        return (
-          <Card
-            key={file.id}
-            className="flex flex-row items-center justify-between gap-2 p-2"
-          >
-            <div className="flex items-center gap-2">
-              <Icon className="size-4" />
-              <span>{file.file_name}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              {file.url && canOpenInBrowser(file.mime_type) && (
-                <Link
-                  href={file.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={buttonVariants({
-                    variant: "outline",
-                    size: "icon",
-                  })}
-                  aria-label={`Open ${file.file_name ?? "file"} in new tab`}
+          return (
+            <Card
+              key={file.id}
+              className="flex flex-row items-center justify-between gap-3 p-3 sm:p-4"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                  <Icon className="size-4" />
+                </div>
+                <span
+                  className="truncate text-sm font-medium sm:text-base"
+                  title={file.file_name ?? undefined}
                 >
-                  <ExternalLinkIcon />
-                </Link>
-              )}
-              <Button
-                className=""
-                type="button"
-                onClick={() => downloadSingleFile(file.url, file.file_name)}
-                variant="outline"
-                aria-label={`Download ${file.file_name ?? "file"}`}
-                disabled={!file.url}
-              >
-                <DownloadIcon />
-              </Button>
-            </div>
-          </Card>
-        )
-      })}
+                  {file.file_name ?? "Unnamed file"}
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {file.url && canOpenInBrowser(file.mime_type) && (
+                  <Link
+                    href={file.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "icon",
+                    })}
+                    aria-label={`Open ${file.file_name ?? "file"} in new tab`}
+                    title="Open in new tab"
+                  >
+                    <ExternalLinkIcon />
+                  </Link>
+                )}
+                <Button
+                  type="button"
+                  onClick={() => downloadSingleFile(file.url, file.file_name)}
+                  variant="outline"
+                  className="px-2.5"
+                  aria-label={`Download ${file.file_name ?? "file"}`}
+                  disabled={!file.url}
+                >
+                  <DownloadIcon />
+                  <span className="hidden sm:inline">Download</span>
+                </Button>
+              </div>
+            </Card>
+          )
+        })
+      )}
     </div>
   )
 }

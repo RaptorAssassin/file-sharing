@@ -7,11 +7,14 @@ import { REGEXP_ONLY_DIGITS } from "input-otp"
 import { toast } from "sonner"
 import { Button } from "./ui/button"
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "./ui/input-otp"
+import { saveShareHistory } from "@/lib/share-history"
 import { createClient } from "../../utils/supabase/client"
 
-export const CODE_LENGTH = 4
+type CodeInputProps = {
+  codeLength: number
+}
 
-export function CodeInput() {
+export function CodeInput({ codeLength }: CodeInputProps) {
   const router = useRouter()
   const [code, setCode] = useState("")
   const [codeInvalid, setCodeInvalid] = useState(false)
@@ -33,15 +36,16 @@ export function CodeInput() {
     }
 
     setCodeInvalid(false)
+    saveShareHistory(submittedCode, "received")
     router.push(`/${submittedCode}`)
   }
 
   function updateCode(nextCode: string) {
-    const digits = nextCode.replace(/\D/g, "").slice(0, CODE_LENGTH)
+    const digits = nextCode.replace(/\D/g, "").slice(0, codeLength)
     setCode(digits)
     setCodeInvalid(false)
 
-    if (digits.length === CODE_LENGTH) {
+    if (digits.length === codeLength) {
       handleCodeSubmit(digits)
     }
   }
@@ -56,30 +60,39 @@ export function CodeInput() {
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <span>Enter the code from the person that is sending you files</span>
-
-      <div className="flex w-full justify-center gap-2">
-        <InputOTP
-          maxLength={CODE_LENGTH}
-          pattern={REGEXP_ONLY_DIGITS}
-          value={code}
-          onChange={updateCode}
-          aria-invalid={codeInvalid}
+    <div className="flex flex-1 items-center justify-center py-2">
+      <div className="flex w-full flex-wrap items-center justify-center gap-2 sm:gap-3">
+        <div
+          className="min-w-0 [--otp-slot-size:2.75rem] sm:[--otp-slot-size:3rem]"
+          style={{
+            width: `min(100%, calc(${codeLength} * var(--otp-slot-size)))`,
+          }}
         >
-          <InputOTPGroup>
-            {Array.from({ length: CODE_LENGTH }, (_, index) => (
-              <InputOTPSlot
-                key={index}
-                index={index}
-                aria-invalid={codeInvalid}
-              />
-            ))}
-          </InputOTPGroup>
-        </InputOTP>
+          <InputOTP
+            containerClassName="w-full"
+            maxLength={codeLength}
+            pattern={REGEXP_ONLY_DIGITS}
+            value={code}
+            onChange={updateCode}
+            aria-invalid={codeInvalid}
+          >
+            <InputOTPGroup className="w-full">
+              {Array.from({ length: codeLength }, (_, index) => (
+                <InputOTPSlot
+                  key={index}
+                  index={index}
+                  aria-invalid={codeInvalid}
+                  className="h-[var(--otp-slot-size)] min-w-0 flex-1 text-base font-medium sm:text-lg"
+                />
+              ))}
+            </InputOTPGroup>
+          </InputOTP>
+        </div>
         <Button
           type="button"
           variant="outline"
+          size="icon"
+          className="size-11 sm:size-12"
           aria-label="Paste code from clipboard"
           onClick={pasteCode}
         >
