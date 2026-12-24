@@ -46,9 +46,6 @@ async function FilesContent({ params }: Pick<PageProps<"/[code]">, "params">) {
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
           Shared Files
         </h1>
-        <p className="text-sm text-muted-foreground sm:text-base">
-          Open files in your browser or download them to your device.
-        </p>
       </div>
 
       <Card className="p-4 sm:p-5">
