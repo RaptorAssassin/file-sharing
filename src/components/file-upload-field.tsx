@@ -1,10 +1,10 @@
 import { randomInt, randomUUID } from "node:crypto"
-import { cookies } from "next/headers"
 import { PutObjectCommand } from "@aws-sdk/client-s3"
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner"
 import { getCodeLength } from "@/lib/code-length"
 import { FileUploadDropzone } from "@/components/file-upload-dropzone"
 import { getR2Client, getR2PublicUrl } from "@/lib/r2"
+import { createAdminClient } from "@/lib/supabase-admin"
 import {
   MAX_UPLOAD_BYTES,
   MAX_UPLOAD_FILES,
@@ -12,7 +12,6 @@ import {
   type UploadFileInfo,
   type UploadedFile,
 } from "@/lib/upload"
-import { createClient } from "../../utils/supabase/server"
 
 const UPLOAD_URL_EXPIRY_SECONDS = 10 * 60
 const UPLOAD_KEY_PATTERN =
@@ -101,6 +100,7 @@ export function FileUploadField(props: FileUploadFieldProps) {
       }
     }
 
+    const supabase = createAdminClient()
     const DEFAULT_EXPIRY_HOURS = 24
     const MAX_CODE_ATTEMPTS = 10
 
@@ -111,8 +111,6 @@ export function FileUploadField(props: FileUploadFieldProps) {
     }
 
     async function generateShare() {
-      const cookieStore = await cookies()
-      const supabase = createClient(cookieStore)
       const expiryHours =
         Number(process.env.FILE_EXPIRY_HOURS) || DEFAULT_EXPIRY_HOURS
       const expiresAt = new Date(
@@ -137,8 +135,6 @@ export function FileUploadField(props: FileUploadFieldProps) {
     }
 
     const share = await generateShare()
-    const cookieStore = await cookies()
-    const supabase = createClient(cookieStore)
 
     for (const file of files) {
       const { error } = await supabase.from("files").insert({

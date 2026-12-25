@@ -4,12 +4,12 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { ArrowRightIcon } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { getShareFileCounts } from "@/lib/share-actions"
 import {
   getShareHistory,
   pruneShareHistory,
   type ShareHistoryEntry,
 } from "@/lib/share-history"
-import { createClient } from "../../utils/supabase/client"
 
 type ValidShareEntry = ShareHistoryEntry & {
   fileCount: number
@@ -59,67 +59,31 @@ export function ShareHistory() {
       const storedEntries = getShareHistory()
       if (storedEntries.length === 0) return
 
-      const supabase = createClient()
-      const codes = storedEntries.map((entry) => entry.code)
-      const { data: shares, error: sharesError } = await supabase
-        .from("shares")
-        .select("id, code, expires_at")
-        .in("code", codes)
-
-      if (cancelled) return
-
-      if (sharesError) {
-        console.error("Could not validate share history", sharesError)
-        return
-      }
-
-      const now = Date.now()
-      const activeShares = (shares ?? []).filter(
-        (share) =>
-          !share.expires_at || new Date(share.expires_at).getTime() > now,
-      )
-
-      const shareIds = activeShares.map((share) => share.id)
-      const fileCounts = new Map<string, number>()
-
-      if (shareIds.length > 0) {
-        const { data: files, error: filesError } = await supabase
-          .from("files")
-          .select("share_id")
-          .in("share_id", shareIds)
+      try {
+        const counts = await getShareFileCounts(
+          storedEntries.map((entry) => entry.code),
+        )
 
         if (cancelled) return
 
-        if (filesError) {
-          console.error("Could not validate share history", filesError)
-          return
-        }
+        const countsByCode = new Map(
+          counts.map(({ code, fileCount }) => [code, fileCount]),
+        )
 
-        for (const file of files ?? []) {
-          fileCounts.set(
-            file.share_id,
-            (fileCounts.get(file.share_id) ?? 0) + 1,
-          )
-        }
-      }
-
-      const countsByCode = new Map<string, number>()
-      for (const share of activeShares) {
-        const fileCount = fileCounts.get(share.id) ?? 0
-        if (fileCount > 0) {
-          countsByCode.set(share.code, fileCount)
+        pruneShareHistory(new Set(countsByCode.keys()))
+        setEntries(
+          storedEntries
+            .filter((entry) => countsByCode.has(entry.code))
+            .map((entry) => ({
+              ...entry,
+              fileCount: countsByCode.get(entry.code) ?? 0,
+            })),
+        )
+      } catch (error) {
+        if (!cancelled) {
+          console.error("Could not validate share history", error)
         }
       }
-
-      pruneShareHistory(new Set(countsByCode.keys()))
-      setEntries(
-        storedEntries
-          .filter((entry) => countsByCode.has(entry.code))
-          .map((entry) => ({
-            ...entry,
-            fileCount: countsByCode.get(entry.code) ?? 0,
-          })),
-      )
     }
 
     loadHistory()

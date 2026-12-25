@@ -8,7 +8,7 @@ import { toast } from "sonner"
 import { Button } from "./ui/button"
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "./ui/input-otp"
 import { saveShareHistory } from "@/lib/share-history"
-import { createClient } from "../../utils/supabase/client"
+import { verifyShareCode } from "@/lib/share-actions"
 
 type CodeInputProps = {
   codeLength: number
@@ -20,14 +20,19 @@ export function CodeInput({ codeLength }: CodeInputProps) {
   const [codeInvalid, setCodeInvalid] = useState(false)
 
   async function handleCodeSubmit(submittedCode: string) {
-    const supabase = createClient()
-    const { data, error } = await supabase
-      .from("shares")
-      .select("id")
-      .eq("code", submittedCode)
-      .maybeSingle()
+    let valid = false
 
-    if (error || !data) {
+    try {
+      valid = await verifyShareCode(submittedCode)
+    } catch (error) {
+      console.error("Could not validate share code", error)
+      toast.error("Could not check code", {
+        description: "Please try again.",
+      })
+      return
+    }
+
+    if (!valid) {
       setCodeInvalid(true)
       toast.error("Invalid code", {
         description: "Check the code and try again.",

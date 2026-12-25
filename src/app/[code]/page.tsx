@@ -1,16 +1,16 @@
 import { Suspense } from "react"
-import { cookies, headers } from "next/headers"
-import { createClient } from "../../../utils/supabase/server"
+import { headers } from "next/headers"
 import { FileView } from "@/components/file-view"
 import { HomeButton } from "@/components/home-button"
 import { ShareLink } from "@/components/share-link"
 import { Card } from "@/components/ui/card"
+import { isShareExpired } from "@/lib/share"
+import { createAdminClient } from "@/lib/supabase-admin"
 
 async function FilesContent({ params }: Pick<PageProps<"/[code]">, "params">) {
   const { code } = await params
-  const cookieStore = await cookies()
   const requestHeaders = await headers()
-  const supabase = createClient(cookieStore)
+  const supabase = createAdminClient()
 
   const host =
     requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host")
@@ -19,15 +19,18 @@ async function FilesContent({ params }: Pick<PageProps<"/[code]">, "params">) {
 
   const { data: share, error: shareError } = await supabase
     .from("shares")
-    .select("id")
+    .select("id, expires_at")
     .eq("code", code)
     .maybeSingle()
 
-  const { data: files, error: filesError } = share
-    ? await supabase.from("files").select().eq("share_id", share.id)
-    : { data: null, error: null }
+  const isExpired = isShareExpired(share?.expires_at ?? null)
 
-  if (shareError || filesError || !share || !files) {
+  const { data: files, error: filesError } =
+    share && !isExpired
+      ? await supabase.from("files").select().eq("share_id", share.id)
+      : { data: null, error: null }
+
+  if (shareError || filesError || !share || isExpired || !files) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
         <h1 className="text-xl font-semibold sm:text-2xl">
