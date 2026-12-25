@@ -1,6 +1,8 @@
+<img width="1920" height="991" alt="File Sharing Start Page" src="https://github.com/user-attachments/assets/61beb517-35be-443d-b5f5-3161d1a35670" />
 # File Sharing Website
 
-A _Next.js_ web app to quickly share files between devices without needing to login somewhere or upload them to a drive.
+A _Next.js_ web<img width="1920" height="913" alt="File Sharing Download Page" src="https://github.com/user-attachments/assets/abd4a5f0-a1d1-4b92-aa0f-e527264e3ad6" />
+ app to quickly share files between devices without needing to login somewhere or upload them to a drive.
 
 ## Getting Started
 
