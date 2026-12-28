@@ -5,7 +5,7 @@ A _Next.js_ web app to quickly share files between devices without needing to lo
 <br>
 
 <div align="center">
-<a href="https://filesharingq.vercel.app">
+<a href="https://filesharinq.vercel.app">
 <img src="https://img.shields.io/badge/Live_Demo-snow" width="100">
 </a>
 </div>
@@ -61,7 +61,7 @@ pnpm install
 
 ### Environment Variables
 
-Clone the `.env.` file:
+Copy the example environment file:
 
 ```bash
 cp .env.example .env
@@ -71,11 +71,24 @@ cp .env.example .env
 
 Create a new Supabase project from the dashboard.
 
-To allow regular deletion of files, enable the `pg_cron` extension to run cron jobs:
+Copy your project URL and secret key into the `.env` file:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SECRET_KEY=sb_secret_...
+```
+
+You can find the project URL under _Project Settings_ → _Data API_ and create or copy a secret key under _Project Settings_ → _API Keys_. The secret key is server-only, so never prefix it with `NEXT_PUBLIC_` or commit it. The legacy `service_role` key also works if you set it as `SUPABASE_SERVICE_ROLE_KEY`.
+
+To automatically delete expired share records, enable Cron in the Supabase dashboard under _Integrations_ → _Cron_ (or _Database_ → _Extensions_ → `pg_cron`).
+
+You can also try running this SQL:
 
 ```sql
 create extension if not exists pg_cron;
 ```
+
+If the SQL fails with `schema "cron" does not exist` or a permissions error, enable it from the dashboard instead.
 
 Execute the following SQL query to create your database tables, enable the cron job and set up correct RLS:
 
@@ -143,28 +156,47 @@ select cron.schedule(
 #### Cloudflare R2
 
 1. Create an R2 Bucket
-    - In the Cloudflare dashboard, select _R2 Object Storage_ and _Create bucket_.
-    - Name it `file-sharing` or choose a custom name and set the `R2_BUCKET_NAME` environment variable to it.
+   - In the Cloudflare dashboard, select _R2 Object Storage_ and _Create bucket_.
+   - Name it `file-sharing` or choose a custom name and set the `R2_BUCKET_NAME` environment variable to it.
 
 2. Enable public access
-    - Local Testing: Enable _Public Development URL_ in the bucket settings. Copy the URL.
-    - Production: Add a custom domain in the bucket settings. It must be registered to the same Cloudflare account as the bucket.
-    Set the `R2_PUBLIC_URL` to this url:
+   - Local Testing: Enable _Public Development URL_ in the bucket settings. Copy the URL.
+   - Production: Add a custom domain in the bucket settings. It must be registered to the same Cloudflare account as the bucket.
+     Set the `R2_PUBLIC_URL` to this url:
 
-    ```bash
-    R2_PUBLIC_URL=https://pub-xxxx.r2.dev
-    # or
-    R2_PUBLIC_URL=https://files.yourdomain.com
-    ```
+   ```bash
+   R2_PUBLIC_URL=https://pub-xxxx.r2.dev
+   # or
+   R2_PUBLIC_URL=https://files.yourdomain.com
+   ```
 
 3. Create an R2 API Token
-    - Go to _R2 Object Storage_ → _Manage R2 API Tokens → _Create API Token_.
-    - Scope: Object Read & Write, Scope: Your bucket
-    - Copy the `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY_ID` and paste them into the `.env` file.
+   - Go to _R2 Object Storage_ → _Manage R2 API Tokens_ → _Create API Token_.
+   - Permissions: _Object Read & Write_, scoped to your bucket.
+   - Copy `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` into the `.env` file.
 
 4. Paste your account ID
-    - Get your account id either by clicking the menu in the top right of the dashboard and selecting _Copy Account ID_ or by copying it out of the middle of the URL.
-    - Set `R2_ACCOUNT_ID` to your account ID you just got
+   - Get your account id either by clicking the menu in the top right of the dashboard and selecting _Copy Account ID_ or by copying it out of the middle of the URL.
+   - Set `R2_ACCOUNT_ID` to your account ID you just got
+
+5. Configure CORS
+   - Open your bucket → _Settings_ → _CORS Policy_ → _Add CORS policy_.
+   - Paste the following JSON and replace `https://your-app.vercel.app` with your deployed app URL:
+
+   ```json
+   [
+     {
+       "AllowedOrigins": [
+         "http://localhost:3000",
+         "https://your-app.vercel.app"
+       ],
+       "AllowedMethods": ["GET", "HEAD", "PUT"],
+       "AllowedHeaders": ["Content-Type"],
+       "ExposeHeaders": ["ETag"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
 
 Create an object lifecycle rule so the expired files get deleted:
 
@@ -172,6 +204,8 @@ Create an object lifecycle rule so the expired files get deleted:
 2. Name it `delete-expired-shares` and set the scope to `shares/`.
 3. Activate _Delete uploaded objects after:_ and enter an amount of time that you want. The recommended value for this app is **1 Day**.
 4. Click _Save_.
+
+When deploying to Vercel, add the same Supabase and R2 environment variables in _Project Settings_ → _Environment Variables_, then redeploy. Make sure your deployed app URL is included in the R2 CORS policy.
 
 ### Run Locally
 
@@ -182,3 +216,7 @@ pnpm dev
 ```
 
 View the webpage at [localhost:3000](http://localhost:3000).
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
