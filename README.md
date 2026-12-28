@@ -26,6 +26,13 @@ _File download page that appears once a valid code has been entered_
 2. Once the files are uploaded, you are redirected to the file sharing page. There, you get a code and a link to share your files.
 3. To receive the files, either click the link you received from the person sharing files or enter their code. You will then be able to view and download the files.
 
+## Tech Stack
+
+**Framework:** Next.js with React  
+**Language:** Typescript, Typescript JSX  
+**Object Storage/CDN:** Cloudflare R2 Object Storage
+**Database:** Supabase/PostgreSQL
+
 ## Getting Started
 
 ### Prerequisites
@@ -72,8 +79,11 @@ create extension if not exists pg_cron;
 
 Execute the following SQL query to create your database tables, enable the cron job and set up correct RLS:
 
+<details>
+<summary>Click To Expand SQL queries</summary>
+
 ```sql
--- 1. Tables
+-- Tables
 create table if not exists public.shares (
   id uuid primary key default gen_random_uuid(),
   code text not null unique check (code ~ '^[0-9]{1,10}$'),
@@ -92,16 +102,15 @@ create table if not exists public.files (
   url text
 );
 
--- 2. Lock down direct table access.
--- The app uses the server-only Supabase secret key,
--- which bypasses RLS. anon/authenticated should have no access.
+-- The app uses the server-only Supabase secret key that doesn't require RLS.
+-- anon/authenticated should have no access.
 alter table public.shares enable row level security;
 alter table public.files enable row level security;
 
 revoke all on table public.shares, public.files from anon, authenticated;
 grant all on table public.shares, public.files to service_role;
 
--- 3. Cleanup function for expired shares
+-- Cleanup function for expired shares
 create or replace function public.delete_expired_shares()
 returns void
 language sql
@@ -117,7 +126,7 @@ revoke execute on function public.delete_expired_shares()
 grant execute on function public.delete_expired_shares()
   to service_role;
 
--- 4. Hourly cleanup job.
+-- Hourly cleanup job.
 select cron.unschedule(jobid)
 from cron.job
 where jobname = 'delete-expired-shares';
@@ -128,6 +137,8 @@ select cron.schedule(
   $$select public.delete_expired_shares()$$
 );
 ```
+
+</details>
 
 #### Cloudflare R2
 
@@ -154,6 +165,13 @@ select cron.schedule(
 4. Paste your account ID
     - Get your account id either by clicking the menu in the top right of the dashboard and selecting _Copy Account ID_ or by copying it out of the middle of the URL.
     - Set `R2_ACCOUNT_ID` to your account ID you just got
+
+Create an object lifecycle rule so the expired files get deleted:
+
+1. Open your bucket → _Settings_ → _Object Lifecycle Rules_ and click _Add_.
+2. Name it `delete-expired-shares` and set the scope to `shares/`.
+3. Activate _Delete uploaded objects after:_ and enter an amount of time that you want. The recommended value for this app is **1 Day**.
+4. Click _Save_.
 
 ### Run Locally
 
