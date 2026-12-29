@@ -18,6 +18,14 @@ _Start Page for uploading files and entering a code to download files shared to 
 
 _File download page that appears once a valid code has been entered_
 
+<div align="center">
+
+<img width="350" alt="Hackclub File Sharing Magazine Page" src="https://github.com/user-attachments/assets/58d341c1-3674-42d6-936f-742851fc4f49" />
+
+_Hackclub Magazine Page_
+
+</div>
+
 ## How To Use
 
 1. On the start page, click the upload field and select your files in the popup. You can also drag and drop your files on there.
