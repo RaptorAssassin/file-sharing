@@ -2,8 +2,6 @@
 
 A _Next.js_ web app to quickly share files between devices without needing to login somewhere or uploading them to a drive.
 
-<br>
-
 <div align="center">
 <a href="https://filesharinq.vercel.app">
 <img src="https://img.shields.io/badge/Live_Demo-snow" width="100">
@@ -78,7 +76,7 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_SECRET_KEY=sb_secret_...
 ```
 
-You can find the project URL under _Project Settings_ → _Data API_ and create or copy a secret key under _Project Settings_ → _API Keys_. The secret key is server-only, so never prefix it with `NEXT_PUBLIC_` or commit it. The legacy `service_role` key also works if you set it as `SUPABASE_SERVICE_ROLE_KEY`.
+You can find the project URL under _Project Settings_ → _Data API_ and create or copy a secret key under _Project Settings_ → _API Keys_. The secret key is server-only, so never prefix it with `NEXT_PUBLIC_` or commit it.
 
 To automatically delete expired share records, enable Cron in the Supabase dashboard under _Integrations_ → _Cron_ (or _Database_ → _Extensions_ → `pg_cron`).
 
